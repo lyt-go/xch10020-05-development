@@ -38,6 +38,24 @@ body { margin: 0; background: #f6f8fb; color: #1f2937; }
 .create-field { display: block; margin-bottom: 10px; }
 .create-field span { display: block; color: var(--muted); font-size: 12px; margin-bottom: 4px; }
 .create-field input { width: 100%; box-sizing: border-box; border: 1px solid var(--border); border-radius: 6px; padding: 8px; }
+/* 报告借阅与调卷 */
+.success-text { color: #067647; }
+.borrow-form { background: #fff; border: 1px solid var(--border); border-radius: 8px; padding: 12px; }
+.filter-item.checkbox { display: flex; align-items: center; gap: 6px; padding-bottom: 8px; }
+.filter-item.checkbox input { width: auto; }
+.expired { color: #b42318; font-weight: 600; }
+.handover-list { margin: 0; padding-left: 16px; font-size: 12px; }
+.retrieval-card { background: #fff; border: 1px solid var(--border); border-radius: 10px; padding: 14px; margin-bottom: 14px; }
+.retrieval-head { display: flex; gap: 8px; align-items: center; }
+.retrieval-meta { font-size: 13px; color: var(--muted); margin: 6px 0; }
+.tag { font-size: 12px; border: 1px solid var(--border); border-radius: 999px; padding: 2px 8px; }
+.tag.conflict { color: #b54708; border-color: #fedf89; background: #fffaeb; }
+.handover-hint { background: #fffaeb; border: 1px solid #fedf89; border-radius: 6px; padding: 8px; font-size: 13px; color: #b54708; }
+.chapter-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.chapter-list { list-style: none; margin: 6px 0 0; padding: 0; }
+.chapter-list li { display: flex; justify-content: space-between; align-items: center; border: 1px solid var(--border); border-radius: 6px; padding: 6px 8px; margin-bottom: 6px; font-size: 13px; }
+.chapter-list.delivered li { border-color: #abefc6; background: #ecfdf3; }
+.retrieval-foot { margin-top: 8px; }
 /* DAG 拓扑图 */
 .dag-wrap { position: relative; overflow: hidden; border: 1px solid var(--border); border-radius: 8px; background: #fff; min-height: 320px; user-select: none; }
 .dag-svg { width: 100%; height: 100%; }

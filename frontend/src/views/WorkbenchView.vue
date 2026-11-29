@@ -56,7 +56,7 @@
               class="link"
               type="button"
               :data-testid="`action-${row.id}-${action}`"
-              @click="runAction(action, row)"
+              @click="openAction(action, row)"
             >
               {{ action }}
             </button>
@@ -82,6 +82,39 @@
           <button class="btn primary" data-testid="submit-create" type="submit" :disabled="creating">
             {{ creating ? '提交中…' : '确认登记' }}
           </button>
+        </div>
+      </form>
+    </div>
+
+    <div v-if="showAction" class="modal-backdrop" data-testid="action-modal">
+      <form class="modal" @submit.prevent="submitAction">
+        <h3>{{ actionContext.action }} · {{ meta.entity }} #{{ actionContext.row.id }}</h3>
+        <p v-if="meta.key === 'data_archive' && actionContext.action === '借阅登记'" class="page-desc">
+          受理后将核对项目借阅权限并签发报告借阅回执，回执限定归档所指项目与报告。
+        </p>
+        <template v-if="meta.key === 'data_archive' && actionContext.action === '借阅登记'">
+          <label class="create-field">
+            <span>关联项目ID</span>
+            <input v-model.number="actionValues.项目ID" data-testid="action-project-id" type="number"
+                   :placeholder="String(actionContext.row.关联项目ID ?? '')" />
+          </label>
+          <label class="create-field">
+            <span>关联报告ID</span>
+            <input v-model.number="actionValues.报告ID" data-testid="action-report-id" type="number"
+                   :placeholder="String(actionContext.row.关联报告ID ?? '')" />
+          </label>
+          <label class="create-field">
+            <span>借阅人</span>
+            <input v-model="actionValues.借阅人" data-testid="action-borrower" required />
+          </label>
+          <label class="create-field">
+            <span>可借章节（逗号分隔，留空取报告登记章节）</span>
+            <input v-model="actionValues.可借章节" data-testid="action-chapters" placeholder="第1章,第2章" />
+          </label>
+        </template>
+        <div class="page-actions">
+          <button class="btn" type="button" @click="showAction = false">取消</button>
+          <button class="btn primary" data-testid="submit-action" type="submit">确认执行</button>
         </div>
       </form>
     </div>
@@ -115,6 +148,9 @@ const filterFields = meta.fields.slice(0, 3)
 const showCreate = ref(false)
 const creating = ref(false)
 const createValues = ref<Record<string, string>>({})
+const showAction = ref(false)
+const actionContext = ref<{ action: string; row: EntryRow }>({ action: '', row: {} as EntryRow })
+const actionValues = ref<Record<string, string | number | boolean>>({})
 const stats = computed(() => [
   { label: meta.metrics[0], value: total.value },
   { label: meta.metrics[1], value: rows.value.filter((row) => row.status === meta.statuses[1]).length },
@@ -165,10 +201,38 @@ async function submitCreate() {
   }
 }
 
-async function runAction(action: string, row: EntryRow) {
+const ACTION_VALUE_FIELDS: Record<string, string[]> = {
+  'data_archive:借阅登记': ['项目ID', '报告ID', '借阅人', '可借章节'],
+}
+
+function openAction(action: string, row: EntryRow) {
+  errorMessage.value = ''
+  const fields = ACTION_VALUE_FIELDS[`${meta.key}:${action}`]
+  actionContext.value = { action, row }
+  if (!fields) {
+    void runAction(action, row, {})
+    return
+  }
+  actionValues.value = Object.fromEntries(
+    fields.map((field) => [field, field === '可借章节' ? '' : (row[field] ?? '')]),
+  )
+  showAction.value = true
+}
+
+async function submitAction() {
+  const { action, row } = actionContext.value
+  const values: Record<string, string | number | boolean> = {}
+  for (const [key, value] of Object.entries(actionValues.value)) {
+    if (value !== '' && value !== null && value !== undefined) values[key] = value
+  }
+  showAction.value = false
+  await runAction(action, row, values)
+}
+
+async function runAction(action: string, row: EntryRow, values: Record<string, string | number | boolean>) {
   errorMessage.value = ''
   try {
-    const result = await applyAction(meta.key, Number(row.id), action)
+    const result = await applyAction(meta.key, Number(row.id), action, values)
     if (!result.ok) throw new Error(result.message)
     await reload()
   } catch (error) {

@@ -26,9 +26,26 @@ class Store:
                     for name, rows in SEED_ROWS.items()
                 ],
             )
+            self._seed_missing_rows(db)
 
     def connect(self):
         return sqlite3.connect(self.path, timeout=10)
+
+    def _seed_missing_rows(self, db) -> None:
+        """给已存在的运行库按 id 补齐新增种子记录，不动用户已有数据。"""
+        for name, seed_rows in SEED_ROWS.items():
+            row = db.execute("SELECT records FROM modules WHERE name=?", (name,)).fetchone()
+            if row is None:
+                continue
+            records = json.loads(row[0])
+            existing_ids = {item.get("id") for item in records}
+            additions = [item for item in seed_rows if item.get("id") not in existing_ids]
+            if additions:
+                records.extend(additions)
+                db.execute(
+                    "UPDATE modules SET records=? WHERE name=?",
+                    (json.dumps(records, ensure_ascii=False), name),
+                )
 
     @contextmanager
     def edit(self, module):
